@@ -11,3 +11,7 @@ El icono se generó con asistencia de IA a partir de una descripción para ToDoK
 ## Avisos incluidos en Android
 
 Los paquetes incorporan copias de la [licencia Apache 2.0](composeApp/src/androidMain/assets/licenses/Apache-2.0.txt) y la [licencia de SLF4J](composeApp/src/androidMain/assets/licenses/SLF4J.txt) en `assets/licenses`. Los textos provienen de las bibliotecas distribuidas. Para las dos coordenadas sin nombre de licencia directo se consultan la [licencia de SLF4J](https://www.slf4j.org/license.html) y el [POM padre de Guava](https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom). Verificar avisos adicionales y versiones al cambiar las dependencias.
+
+## Aplicación web
+
+La interfaz web utiliza Manrope bajo la licencia SIL Open Font License 1.1. Se distribuye el [aviso original de Manrope](webApp/src/wasmJsMain/resources/manrope-license.txt) junto con la fuente. Las ilustraciones de paisaje se prepararon para ToDoKMP con asistencia de IA.

@@ -27,3 +27,8 @@ keystore.properties
 signing.properties
 .env
 .env.local
+
+# Local web tooling and Hosting state
+**/node_modules/
+**/.firebase/
+firebase-debug*.log
