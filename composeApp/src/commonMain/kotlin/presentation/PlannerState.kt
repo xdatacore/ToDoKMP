@@ -90,8 +90,8 @@ class PlannerState(private val api: PlannerApi, private val scope: CoroutineScop
 
     fun refresh() = execute { lists = api.lists() }
 
-    fun block(board: Board, reason: String?) = execute {
-        lists = api.block(board, reason)
+    fun block(board: Board, reason: String?, member: String) = execute {
+        lists = api.block(board, reason, member)
         modal = ""
         selected = null
         message = if (reason == null) "Persona bloqueada." else "Denuncia recibida. Persona bloqueada."
@@ -115,8 +115,8 @@ class PlannerState(private val api: PlannerApi, private val scope: CoroutineScop
 
     fun create(title: String, kind: String, tasks: List<String>) = update { api.create(title, kind, tasks) }
     fun join(code: String) = update { api.join(code) }
-    fun change(action: String, task: Task? = null, title: String? = null, after: () -> Unit = {}) {
+    fun change(action: String, task: Task? = null, title: String? = null, member: String? = null, after: () -> Unit = {}) {
         val board = active ?: return
-        update(after) { api.change(board, action, task, title) }
+        update(after) { api.change(board, action, task, title, member) }
     }
 }

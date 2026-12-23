@@ -13,8 +13,11 @@ private fun navigation() = buildString {
     fun link(id: String, contents: String) = button("go", contents, id, attrs = """aria-current="${view == id}"""")
     views.forEach { (id,label) -> append(link(id, icon(id) + label)) }
     append("""<hr><div class="lists">${icon("tasks")}${t("Mis listas","My lists")}${tool("modal",create,"add","new")}</div>""")
-    boards.forEach { b ->
-        append(link(b.id, """<i class="${b.kind.html()}"></i>${icon(b.kind)}<span>${b.title.html()}</span>${if (b.shared) icon("group") else ""}"""))
+    boards.sortedBy { it.shared }.forEach { b ->
+        if (b.shared && b.id == boards.firstOrNull { it.shared }?.id)
+            append("""<div class="lists">${icon("group")}${t("Compartidas","Shared lists")}</div>""")
+        val people = if (b.shared) """<small>${b.companions.html()}</small>""" else ""
+        append(link(b.id, """<i class="${b.kind.html()}"></i>${icon(b.kind)}<span>${b.title.html()}$people</span>${if (b.shared) icon("group") else ""}"""))
     }
     append("<hr>" + button("modal",icon("group")+join,"join") + button("modal",icon("files")+files,"files"))
 }
@@ -37,7 +40,7 @@ private fun composer(): String {
       ${button("modal",icon("add")+create,"new","primary")}${button("modal",icon("group")+join,"join")}</div>"""
     val default = boards.find { it.owner && !it.shared }?.id.orEmpty()
     val options = boards.joinToString("") {
-        option(it.id,it.title + if (it.shared) t(" · Compartida"," · Shared") else "",default)
+        option(it.id,it.title + if (it.shared) " · " + it.companions.ifBlank { t("Compartida","Shared") } else "",default)
     }
     val choose = if (selected != null) "" else """<label>${t("Guardar en","Save in")}
       <select required id="destination" aria-label="${t("Lista","List")}">
@@ -50,7 +53,7 @@ private fun composer(): String {
 private fun row(board: Board, task: Task, day: String): String {
     val key = board.id + "/" + task.id
     val meta = listOfNotNull(task.quantity,task.notes,task.assignee?.let {
-        if (it == board.myRole) t("Yo","Me") else t("Mi pareja","Partner") },
+        if (it == board.myRole) t("Yo","Me") else board.label(it).takeIf { board.members.isNotEmpty() } ?: t("Participante","Participant") },
         when(task.repeatDays) { 1 -> t("Diaria","Daily"); 7 -> t("Semanal","Weekly"); else -> null }
     ).filter { it.isNotBlank() }.joinToString(" · ").html()
     val due = task.due?.let {
@@ -99,7 +102,7 @@ fun results(query: String = ""): String {
 fun workspace() {
     val title = selected?.title?.html() ?: views[view].orEmpty()
     val subtitle = selected?.let {
-        (if (it.shared) t("En pareja","Shared") else t("Privada","Private")) + " · " +
+        (if (it.shared) it.companions.html().ifBlank { t("Compartida","Shared") } else t("Privada","Private")) + " · " +
             it.items.count { x -> x.completed } + " / " + it.items.size
     } ?: prettyDay(lang)
     val manage = if (selected == null) "" else button("modal",icon("group")+t("Gestionar y compartir","Manage and share"),"manage","share")

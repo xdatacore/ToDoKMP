@@ -962,3 +962,27 @@ dialog::backdrop {
     flex-basis: 100%;
   }
 }
+
+nav button span small {
+  display: block;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.banner p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.participant {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.participant strong { width: 100%; }
+.participant button { color: var(--green); font-size: 14px; }

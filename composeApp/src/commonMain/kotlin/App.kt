@@ -83,7 +83,7 @@ private fun Login(state: PlannerState) {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Default.CheckCircle, null, Modifier.size(52.dp), tint = MaterialTheme.colorScheme.primary)
             Text("ToDoKMP", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text("Tus listas, a solas o en pareja", style = MaterialTheme.typography.titleLarge)
+            Text("Tus listas, a solas o en compañía", style = MaterialTheme.typography.titleLarge)
             Text("Entra con XDataCore. Guardamos las listas en tu cuenta para sincronizarlas. Solo quien use tu código podrá colaborar en esa lista.")
             OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Correo electrónico") },
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
@@ -113,11 +113,17 @@ private fun Sidebar(state: PlannerState, wide: Boolean) {
         Surface(onClick = { state.selected = board.id }, enabled = !state.busy, shape = RoundedCornerShape(12.dp),
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.padding(3.dp).then(if (wide) Modifier.fillMaxWidth() else Modifier.widthIn(max = 220.dp))) {
-            Text(board.title, Modifier.padding(14.dp), maxLines = 2)
+            Column(Modifier.padding(12.dp)) {
+                Text(board.title, maxLines = 2)
+                Text(if (board.shared) board.companions.ifBlank { "Compartida" } else "Privada",
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
         }
     }
     if (wide) {
-        state.lists.forEach { entry(it) }
+        state.lists.filterNot { it.shared }.forEach { entry(it) }
+        if (state.lists.any { it.shared }) Text("Compartidas", Modifier.padding(8.dp))
+        state.lists.filter { it.shared }.forEach { entry(it) }
         TextButton({ state.modal = "join" }, enabled = !state.busy) { Text("Unirme con código") }
     } else Row(Modifier.horizontalScroll(rememberScrollState())) { state.lists.forEach { entry(it) } }
 }
@@ -156,7 +162,7 @@ private fun Workspace(state: PlannerState, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(vertical = 12.dp)) {
                     Text(board.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text((if (board.shared) "Compartida" else "Privada") + " · $done de ${board.items.size}", style = MaterialTheme.typography.bodySmall)
+                    Text((if (board.shared) board.companions.ifBlank { "Compartida" } else "Privada") + " · $done de ${board.items.size}", style = MaterialTheme.typography.bodySmall)
                 }
                 IconButton({ search = if (search == null) "" else null }) { Icon(Icons.Default.Search, "Buscar") }
                 IconButton({ state.modal = "manage" }, enabled = !state.busy) { Icon(Icons.Default.MoreVert, "Compartir y gestionar") }
@@ -183,7 +189,7 @@ private fun Workspace(state: PlannerState, modifier: Modifier) {
                     Text(task.title, style = MaterialTheme.typography.titleMedium, textDecoration = if (task.completed) TextDecoration.LineThrough else null)
                     val detail = listOfNotNull(task.quantity.takeIf { it.isNotEmpty() }, task.due,
                         when(task.repeatDays) { 1 -> "Diaria"; 7 -> "Semanal"; else -> null },
-                        task.assignee?.let { if (it == board.myRole) "Yo" else "Mi pareja" }).joinToString(" · ")
+                        task.assignee?.let { if (it == board.myRole) "Yo" else board.label(it) }).joinToString(" · ")
                     if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
                         color = if (!task.completed && task.due != null && task.due < day) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     if (task.notes.isNotEmpty()) Text(task.notes, maxLines = 2, style = MaterialTheme.typography.bodySmall)

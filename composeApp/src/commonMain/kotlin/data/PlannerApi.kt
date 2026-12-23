@@ -73,19 +73,21 @@ class PlannerApi(
     suspend fun join(code: String): Change =
         json.decodeFromString(send("me/lists/join", json.encodeToString(mapOf("code" to code.trim()))))
 
-    suspend fun change(board: Board, action: String, task: Task? = null, title: String? = null): Change =
+    suspend fun change(board: Board, action: String, task: Task? = null, title: String? = null, member: String? = null): Change =
         json.decodeFromString(send("me/lists/${board.id}", buildJsonObject {
             put("revision", board.revision)
             put("action", action)
+            if (member != null) put("member", member)
             if (title != null) put("title", title.trim())
             if (task?.id != null) put("itemId", task.id)
             if (action == "add" || action == "edit") put("item", json.encodeToJsonElement(task))
         }.toString()))
 
-    suspend fun block(board: Board, reason: String?): List<Board> =
+    suspend fun block(board: Board, reason: String?, member: String): List<Board> =
         json.decodeFromString(send("me/lists/${board.id}/block", buildJsonObject {
             put("revision", board.revision)
             put("reason", reason)
+            put("member", member)
         }.toString()))
 
     fun close() {

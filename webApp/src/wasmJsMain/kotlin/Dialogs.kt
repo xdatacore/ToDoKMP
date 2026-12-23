@@ -9,6 +9,7 @@ var modal = ""
 var target: Board? = null
 var editing: Task? = null
 private var invitation = ""
+private var member = ""
 private var kind = "tasks"
 private val choices by lazy { if (lang == "es") templates else listOf(
     Template("tasks","Tasks"), Template("shopping","Shopping",listOf("Fruit and veg","Bread","Milk","Coffee")),
@@ -29,6 +30,7 @@ private val disconnect get() = when {
 
 fun close() {
     modal = ""
+    member = ""
     target = null
     editing = null
     invitation = ""
@@ -46,17 +48,25 @@ fun select(id: String, label: String, options: String) =
 private fun manage(b: Board) = buildString {
     if (b.owner) {
         append(button("modal",rename,"rename"))
-        if (!b.shared) {
-            append("<p>"+t("Quien use el código podrá leer, editar y borrar tareas de esta lista. Un código nuevo sustituye al anterior.",
-                "Anyone redeeming the code can read, edit and delete tasks on this list. A new code replaces the previous one.")+"</p>")
+        if (b.canInvite) {
+            append("<p>"+t("Cada código permite que una persona se una a esta lista, vea los nombres y pueda leer, editar y borrar tareas. Un código nuevo sustituye al pendiente.",
+                "A code lets one person see names and read, edit and delete tasks on this list. A new code replaces the pending one.")+"</p>")
             append(button("invite",t("Generar código","Generate code"),css="primary"))
         }
     }
+    if (b.owner && b.inviteUntil != null) append(button("cancelInvite",t("Cancelar invitación","Cancel invitation")))
+    b.others.forEach { person ->
+        val name = b.label(person.slot).html()
+        val role = if (person.slot == "owner") t(" · Titular"," · Owner") else ""
+        append("""<div class="participant"><strong>$name$role</strong>""")
+        if (b.owner) append(button("revoke",t("Retirar acceso","Revoke access"),person.slot))
+        append(button("blockMember",block,person.slot))
+        append("</div>")
+    }
     if (b.shared) {
-        append(button("modal",block,"block"))
         append("""<a href="$portal#contact">${t("Ayuda o denunciar abuso","Help or report abuse")}</a>""")
     }
-    if (b.shared || b.inviteUntil != null) append(button("modal",disconnect,"disconnect"))
+    if (!b.owner) append(button("modal",disconnect,"disconnect"))
     if (b.owner) append(button("modal",delete,"delete","late"))
 }
 
@@ -69,7 +79,7 @@ private fun edit(b: Board, task: Task) = form(buildString {
         "1" to t("Diaria","Daily"), "7" to t("Semanal","Weekly")).joinToString("") { option(it.first,it.second,task.repeatDays.toString()) }))
     val who = task.assignee.orEmpty()
     append(select("assignee",t("Responsable","Assigned to"),option("",t("Sin asignar","Unassigned"),who)+
-        option(b.myRole,t("Yo","Me"),who)+ if (b.shared) option(if (b.owner) "partner" else "owner",t("Mi pareja","Partner"),who) else ""))
+        option(b.myRole,t("Yo","Me"),who)+ b.others.joinToString("") { option(it.slot,b.label(it.slot),who) }))
 }) + button("modal",remove,"remove","late")
 
 fun show(next: String, code: String = "") {
@@ -84,16 +94,19 @@ fun show(next: String, code: String = "") {
             create to form(select("kind",t("Plantilla","Template"),choices.joinToString("") { option(it.key,it.label) }) +
                 """<div id="seeds"></div>""" + input("name",name))
         }
-        "join" -> join to form("<p>"+t("Ambas personas podrán leer, editar y borrar tareas de la lista.",
-            "Both people can read, edit and delete tasks on this list.")+"</p>"+ input("name",t("Código","Code")))
+        "join" -> join to form("<p>"+t("Los participantes verán tu nombre. Todos podrán leer, editar y borrar las tareas de esta lista.",
+            "Participants will see your name. Everyone on the list can read, edit and delete tasks.")+"</p>"+ input("name",t("Código","Code")))
         "rename" -> rename to form(input("name",name,b!!.title))
         "manage" -> b!!.title.html() to manage(b)
         "edit" -> t("Editar tarea","Edit task") to edit(b!!,editing!!)
         "code" -> t("Invitación privada","Private invitation") to
             ("<p>"+t("Envía este código en privado. Funciona una vez durante 24 horas.","Send this code privately. It works once within 24 hours.")+
                 "</p><code>${code.html()}</code>"+button("copy",t("Copiar código","Copy code"),css="primary"))
-        "block" -> block to form("<p>"+t("Se cerrarán todas las listas compartidas entre ambas cuentas y no podrán volver a compartir. Cada persona conservará sus listas.",
-            "All sharing between these accounts will end permanently. Each person keeps their own lists.")+"</p><p>"+
+        "revoke" -> disconnect to form("<p>"+b!!.label(member).html()+t(
+            " perderá el acceso solo a esta lista. Sus tareas quedarán sin asignar y el código pendiente se cancelará.",
+            " will lose access only to this list. Their tasks will be unassigned and the pending invitation cancelled.")+"</p>",t("Confirmar","Confirm"))
+        "block" -> (block+" · "+b!!.label(member).html()) to form("<p>"+t("Esta persona perderá acceso a tus listas. Saldrás de las demás listas que compartan y no podrán volver a compartir.",
+            "They will lose access to your lists. You will leave other mutual lists and cannot share with them again.")+"</p><p>"+
             t("La denuncia incluye el motivo y los identificadores de las cuentas y la lista, sin el contenido.",
             "Reports include the reason, account IDs and list ID. No list content is sent.")+"</p>"+
             select("reason",t("Motivo de denuncia","Report reason"),option("",t("Solo bloquear","Block only"))+
@@ -102,8 +115,8 @@ fun show(next: String, code: String = "") {
         "files" -> files to fileDialog()
         "delete", "disconnect", "remove" -> {
             val label = when (next) { "delete" -> delete; "remove" -> remove; else -> disconnect }
-            val confirm = if (next == "disconnect") t("Se cancelará el acceso compartido. El titular conservará la lista.",
-                "Sharing will end. The owner keeps the list.") else t("Se borrará para todos. No se puede deshacer.",
+            val confirm = if (next == "disconnect") t("Saldrás de esta lista. Los demás conservarán las tareas.",
+                "You will leave this list. Other people will keep the tasks.") else t("Se borrará para todos. No se puede deshacer.",
                 "This will be deleted for everyone and cannot be undone.")
             label to form("<p>$confirm</p>",t("Confirmar","Confirm"))
         }
@@ -132,8 +145,10 @@ private fun submit() {
                 notes=read("notes").trim(),due=due.ifEmpty { null },repeatDays=repeat,assignee=read("assignee").ifEmpty { null }))
         }
         "remove", "delete", "disconnect" -> change(modal,b!!,editing)
+        "revoke" -> change("revoke",b!!,member=member)
         "block" -> request("me/lists/${b!!.id}/block", buildJsonObject {
             put("revision",b.revision)
+            put("member",member)
             put("reason",read("reason").ifEmpty { null })
         }.toString()) {
             boards = json.decodeFromString(it)
@@ -146,7 +161,11 @@ private fun submit() {
 
 fun dialogAction(action: String, value: String) {
     when (action) {
-        "invite" -> change("invite",target!!)
+        "cancelInvite", "invite" -> change(action,target!!)
+        "revoke", "blockMember" -> {
+            member = value
+            show(if (action == "revoke") "revoke" else "block")
+        }
         "copy" -> put("copy",invitation)
         "copied" -> if (modal=="code") error(t("Copiado","Copied"))
         "copyFailed" -> if (modal=="code") error(t("Selecciona el código para copiarlo.","Select the code to copy it."))

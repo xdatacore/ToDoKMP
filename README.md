@@ -1,19 +1,19 @@
 # ToDoKMP
 
-Listas privadas y compartidas por dos personas con la cuenta de XDataCore. El cliente Compose Multiplatform se conecta por HTTPS a `https://api.xdatacore.com`. La app web instalable tiene interfaz propia y se compila en Kotlin/Wasm desde `webApp` en este repositorio. Se accede desde [ToDoKMP](https://todokmp-4691f.web.app/) y desde Herramientas. La aplicación nativa está en español.
+Listas privadas y compartidas por hasta diez personas con la cuenta de XDataCore. El cliente Compose Multiplatform se conecta por HTTPS a `https://api.xdatacore.com`. La app web instalable tiene interfaz propia y se compila en Kotlin/Wasm desde `webApp` en este repositorio. Se accede desde [ToDoKMP](https://todokmp-4691f.web.app/) y desde Herramientas. La aplicación nativa está en español.
 
 ## Uso
 
 1. Inicia sesión con el correo verificado y la contraseña de XDataCore. El registro y la recuperación abren XDataCore en el navegador.
 2. Pulsa + en Mis listas. Puedes empezar desde cero o usar sugerencias para compras, viajes, casa o actividades en pareja.
 3. Añade tareas y usa el lápiz para indicar cantidad, fecha local, repetición, notas o responsable. La estrella prioriza. Al marcar una rutina avanza una fecha, incluso si está atrasada. El resto se puede completar y reabrir.
-4. En el menú de una lista genera un código de un solo uso válido 24 horas. Envíalo por un canal privado. La otra persona entra con su propia cuenta y elige Unirme. Ambas pueden modificar y eliminar tareas. Solo quien creó la lista puede eliminarla, cambiar su nombre o invitar.
-5. Para terminar una colaboración concreta usa Salir o Retirar acceso. Bloquear termina todas las listas compartidas con esa persona e impide futuras invitaciones mutuas. La denuncia opcional incluye una categoría e identificadores internos.
+4. En el menú de una lista genera un código de un solo uso válido 24 horas. Envíalo por un canal privado. La persona invitada entra con su cuenta y elige Unirme. Una vez que se una, genera el siguiente código. Si generas uno antes, se cancela el pendiente. Cada lista tiene sus propios participantes. Todos pueden ver los nombres, modificar y eliminar tareas. Solo quien creó la lista puede eliminarla, cambiar su nombre o invitar.
+5. Para terminar una colaboración concreta usa Salir o Retirar acceso. Retirar acceso conserva los demás participantes y deja las tareas de esa persona sin asignar. El bloqueo la retira de tus listas e implica salir de otras listas que tengan en común. Impide volver a coincidir en una lista. La denuncia opcional incluye una categoría e identificadores internos.
 6. Mi cuenta permite cerrar sesión o solicitar la eliminación de la cuenta de todo XDataCore. Para borrar solo una lista, usa su menú.
 
 ## Arquitectura y datos
 
-El servidor xdatacore-api aplica las migraciones `SharedPlanner`, `PlannerSafety` y `PlannerRetention` mediante su procedimiento de migración con rol de propietario. El contrato se documenta en su ADR-0042. El cliente jamás recibe credenciales de PostgreSQL. Las solicitudes usan tokens en memoria y renovación rotatoria. Al reiniciar se requiere iniciar sesión. Se necesita conexión. Las listas se actualizan al guardar y al pulsar actualizar. La consulta periódica cada dos minutos solo se usa al compartir o invitar. En el menú de la lista se puede renovar el plazo de tres meses y abrir la web para importar o exportar. Si hay un conflicto, revisa la nueva versión antes de volver a editar.
+El servidor xdatacore-api aplica las migraciones `SharedPlanner`, `PlannerSafety`, `PlannerRetention` y `PlannerGuests` mediante su procedimiento de migración con rol de propietario. El contrato se documenta en su ADR-0042. El cliente jamás recibe credenciales de PostgreSQL. Las solicitudes usan tokens en memoria y renovación rotatoria. Al reiniciar se requiere iniciar sesión. Se necesita conexión. Las listas se actualizan al guardar y al pulsar actualizar. La consulta periódica cada dos minutos solo se usa al compartir o invitar. En el menú de la lista se puede renovar el plazo de tres meses y abrir la web para importar o exportar. Si hay un conflicto, revisa la nueva versión antes de volver a editar.
 
 La versión anterior usaba Realm local sin cuenta. Esta versión no lee, sube ni elimina ese archivo. Antes de actualizar una instalación con datos, conserva una copia y traslada los pendientes con la versión anterior disponible. No desinstales la aplicación anterior sin respaldarlos. No hay importador automático.
 

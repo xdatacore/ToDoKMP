@@ -35,6 +35,7 @@ fun PlannerDialogs(state: PlannerState) {
     val mode = state.modal
     if (mode.isEmpty()) return
     val board = state.active
+    var member by remember(board?.id) { mutableStateOf("") }
     val uri = LocalUriHandler.current
     fun close() {
         if (state.busy) return
@@ -77,7 +78,7 @@ fun PlannerDialogs(state: PlannerState) {
                                     Text(template.suggestions.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-                            if (joining) Text("Ambas personas podrán ver, editar y eliminar las tareas de esa lista.")
+                            if (joining) Text("Quienes participen podrán ver, editar y eliminar las tareas de esa lista.")
                             OutlinedTextField(title, { title = it.take(100) }, label = { Text(if (joining) "Código" else "Nombre") }, singleLine = true)
                             action(if (joining) "Unirme" else "Guardar", title.isNotBlank()) {
                                 when {
@@ -94,21 +95,25 @@ fun PlannerDialogs(state: PlannerState) {
                                 action("Renovar lista") { state.change("renew") }
                             }
                             action("Importar, exportar o descargar plantilla en la web") { uri.openUri("https://todokmp-4691f.web.app/?files=1") }
-                            if (board.shared) action("Bloquear o denunciar") { state.modal = "block" }
+                            board.others.forEach { person ->
+                                heading(board.label(person.slot) + if (person.slot == "owner") " · Titular" else "")
+                                if (board.owner) action("Retirar acceso a esta lista") { member = person.slot; state.modal = "revoke" }
+                                TextButton({ member = person.slot; state.modal = "block" }) { Text("Bloquear o denunciar") }
+                            }
                             if (board.shared) TextButton({ uri.openUri("https://xdatacore.com/es#contact") }) { Text("Ayuda o denunciar abuso") }
                             if (board.owner) {
                                 action("Cambiar nombre") { state.modal = "rename" }
-                                if (!board.shared) {
-                                    Text("Quien reciba el código podrá leer, editar y borrar tareas. Solo sirve para esta lista.")
+                                if (board.canInvite) {
+                                    Text("Cada código sirve para una persona durante 24 horas y solo para esta lista. Quien se una verá los nombres y podrá leer, editar y borrar tareas. Un código nuevo sustituye al pendiente.")
                                     action("Generar código") { state.change("invite") }
                                 }
-                                if (board.inviteUntil != null || board.shared) action(if (board.shared) "Retirar acceso" else "Cancelar invitación") { state.modal = "disconnect" }
+                                if (board.inviteUntil != null) action("Cancelar invitación") { state.change("cancelInvite") }
                                 action("Eliminar lista") { state.modal = "delete" }
                             } else action("Salir de esta lista") { state.modal = "disconnect" }
                         }
                         "block" -> if (board != null) {
-                            heading("Bloquear en ToDoKMP")
-                            Text("Se cerrarán todas las listas compartidas entre ambas cuentas y no podrán volver a compartir. Cada persona conservará sus propias listas.")
+                            heading("Bloquear a " + board.label(member))
+                            Text("Esta persona perderá acceso a tus listas. Saldrás de las demás listas que compartan y no podrán volver a compartir.")
                             Text("Si denuncias, el equipo recibirá el motivo y los identificadores de las cuentas y la lista, sin el contenido.")
                             var reason by remember { mutableStateOf<String?>(null) }
                             val options = listOf(null to "Solo bloquear", "harassment" to "Acoso", "spam" to "Spam", "content" to "Contenido inapropiado")
@@ -118,7 +123,7 @@ fun PlannerDialogs(state: PlannerState) {
                                     Text(label)
                                 }
                             }
-                            action(if (reason == null) "Confirmar bloqueo" else "Denunciar y bloquear") { state.block(board, reason) }
+                            action(if (reason == null) "Confirmar bloqueo" else "Denunciar y bloquear") { state.block(board, reason, member) }
                         }
                         "code" -> {
                             heading("Invitación privada")
@@ -126,14 +131,15 @@ fun PlannerDialogs(state: PlannerState) {
                             SelectionContainer { Text(state.invitation, style = MaterialTheme.typography.titleMedium) }
                         }
                         "edit" -> if (board != null) TaskForm(state, board, state.editing!!)
-                        "delete", "remove", "disconnect" -> {
+                        "delete", "remove", "disconnect", "revoke" -> {
                             heading("Confirmar cambio")
                             Text(when (mode) {
-                                "delete" -> "Se borrará la lista y todas sus tareas para ambas personas. No se puede deshacer."
+                                "delete" -> "Se borrará la lista y todas sus tareas para todas las personas. No se puede deshacer."
                                 "remove" -> "Se eliminará esta tarea de la lista para todos."
-                                else -> "Se cancelará el acceso compartido y las asignaciones a la pareja. La persona propietaria conservará las tareas."
+                                "revoke" -> "Se retirará a ${board?.label(member)} solo de esta lista. Sus tareas quedarán sin asignar. También se cancelará el código pendiente."
+                                else -> "Saldrás de esta lista y se conservarán las tareas para los demás."
                             })
-                            action("Confirmar") { state.change(mode, state.editing) }
+                            action("Confirmar") { state.change(mode, state.editing, member = member.takeIf { mode == "revoke" }) }
                         }
                         "account" -> {
                             heading("Mi cuenta XDataCore")
@@ -176,8 +182,9 @@ private fun TaskForm(state: PlannerState, board: Board, initial: Task) {
     }
     Text("Responsable")
     Row(Modifier.horizontalScroll(rememberScrollState())) {
-        val choices = listOf(null to "Sin asignar", board.myRole to "Yo", (if (board.owner) "partner" else "owner") to "Pareja")
-        choices.take(if (board.shared) 3 else 2).forEach { (role, label) ->
+        val choices = listOf(null to "Sin asignar", board.myRole to "Yo") +
+            board.others.map { it.slot to board.label(it.slot) }
+        choices.forEach { (role, label) ->
             FilterChip(task.assignee == role, { task = task.copy(assignee = role) }, { Text(label) })
         }
     }

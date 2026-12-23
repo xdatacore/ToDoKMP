@@ -100,10 +100,11 @@ fun start() {
     }
 }
 
-fun change(action: String, board: Board, task: Task? = null, title: String? = null) {
+fun change(action: String, board: Board, task: Task? = null, title: String? = null, member: String? = null) {
     save("me/lists/${board.id}", buildJsonObject {
         put("revision", board.revision)
         put("action", action)
+        if (member != null) put("member", member)
         if (title != null) put("title", title)
         if (task?.id != null) put("itemId", task.id)
         if (action == "add" || action == "edit") put("item", json.encodeToJsonElement(task))
