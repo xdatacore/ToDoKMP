@@ -6,6 +6,6 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "ToDoKMP",
     ) {
-        App()
+        App(localDevelopment = System.getenv("TODO_LOCAL_DEV") == "1")
     }
 }

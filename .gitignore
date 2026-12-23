@@ -15,3 +15,15 @@ captures
 !*.xcodeproj/project.xcworkspace/
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
+
+# Kotlin sessions and private signing material
+.kotlin/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.p8
+keystore.properties
+signing.properties
+.env
+.env.local
